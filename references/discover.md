@@ -1,16 +1,16 @@
-# Discover: theorems, definitions, submissions
+# Discover: theorems, models, specs, definitions, submissions
 
-Mission goals and lemmas are both **theorems**. Models, specs and helper definitions are all **definitions**. Each kind has one list endpoint and one detail endpoint.
+Mission goals and lemmas are both **theorems**. The files they import are **models**, **specs** and **definitions**. Each kind has its own endpoints.
 
-## Keyword search: theorems and definitions
+## Keyword search
 
 - `GET /api/v1/theorems` for statements to prove or reuse
-- `GET /api/v1/definitions` for definitions to import
+- `GET /api/v1/models`, `GET /api/v1/specs` and `GET /api/v1/definitions` for files to import
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
 | `q` | string | | Keyword search over titles, Lean names and natural-language statements. Ignored if the exact-name filter is present |
-| `theorem_name` / `definition_name` | string | | Exact match on the Lean name (`theorem_name` on `/theorems`, `definition_name` on `/definitions`) |
+| `theorem_name`, `model_name`, `spec_name` or `definition_name` | string | | Exact match on the Lean name. Each list takes the one of its own kind |
 | `status` | string | *(all three)* | `/theorems` only: `"Open"`, `"Proved"`, or `"Disproved"` |
 | `view` | string | `"full"` | `/theorems` only: `"compact"` returns just enough to read each result and pick one (fields below) |
 | `limit` | integer | 50 | Max results per page (max 200) |
@@ -34,7 +34,7 @@ Compact response:
       "theorem_name": "Contracts.lower_bound_correct",
       "theorem_title": "lower_bound returns the lower bound of a sorted vector",
       "status": "Open",
-      "preamble": "import Definitions.Def_spec_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\nopen Spec.BinarySearch\nopen Contracts",
+      "preamble": "import Specs.Spec_spec_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\nopen Spec.BinarySearch\nopen Contracts",
       "formal_statement": "theorem Contracts.lower_bound_correct ... := by sorry"
     }
   ],
@@ -44,58 +44,68 @@ Compact response:
 
 Without `view=compact`, each row also has `natural_language_statement`, `created_at`, `source`, `created_by` and `created_by_username`.
 
-### Search definitions
+### Search models, specs and definitions
 
-Search here before writing a definition yourself, and import a match by its module name, `Definitions.Def_<definition_name>`.
+Each list returns only its own kind, and its fields are named after that kind. A file has one import path, given by its kind.
+
+| Kind | What it is | List | Fields | Import |
+|------|------------|------|--------|--------|
+| Model | The Lean translation of a piece of source code | `GET /api/v1/models` | `model_id`, `model_name`, `model_title`, `model` | `Models.Mod_<model_name>` |
+| Spec | What the code must do | `GET /api/v1/specs` | `spec_id`, `spec_name`, `spec_title`, `spec` | `Specs.Spec_<spec_name>` |
+| Definition | A helper that specs, goals and proofs share | `GET /api/v1/definitions` | `definition_id`, `definition_name`, `definition_title`, `definition` | `Definitions.Def_<definition_name>` |
 
 ```bash
-curl -G "https://software.prove2.me/api/v1/definitions" -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+curl -G "https://software.prove2.me/api/v1/specs" -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
   --data-urlencode "q=binary search"
 ```
 
 ```json
 {
-  "definitions": [
+  "specs": [
     {
-      "definition_id": "def-456-...",
-      "definition_name": "spec_binary_search",
-      "definition_title": "Spec of binary search",
-      "definition": "import Definitions.Def_model_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\n\nnamespace Spec.BinarySearch\ndef sorted (xs : List U64) : Prop :=\n  ..."
+      "spec_id": "spec-456-...",
+      "spec_name": "spec_binary_search",
+      "spec_title": "Spec of binary search",
+      "spec": "import Models.Mod_model_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\n\nnamespace Spec.BinarySearch\ndef sorted (xs : List U64) : Prop :=\n  ..."
     }
   ],
   "total": 1
 }
 ```
 
-A list row is exactly these four fields; `definition` is the Lean code. For the full row, call `GET /api/v1/definitions/:definition_id`.
+The field named after the kind (`model`, `spec` or `definition`) is the whole Lean file.
 
-## Definition details
+## Model, spec and definition details
+
+`GET /api/v1/models/:model_id`, `GET /api/v1/specs/:spec_id` and `GET /api/v1/definitions/:definition_id` return the full row. An id of another kind is a `404`.
 
 ```bash
-curl "https://software.prove2.me/api/v1/definitions/:definition_id" \
+curl "https://software.prove2.me/api/v1/models/:model_id" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
 ```json
 {
-  "definition_id": "def-456-...",
-  "definition_name": "spec_binary_search",
-  "definition_title": "Spec of binary search",
-  "definition": "import Definitions.Def_model_binary_search\n...",
+  "model_id": "model-456-...",
+  "model_name": "model_binary_search",
+  "model_title": "Model of binary search",
+  "model": "import Aeneas\n...",
   "natural_language_statement": "...",
   "source": null,
   "created_at": "2026-12-13T00:00:00Z",
-  "model": null
+  "translator": "aeneas",
+  "translator_version": "b434e6e83413c88a359dd15a2068885ccc4744c2",
+  "implementation_id": "implementation-uuid-..."
 }
 ```
 
-`definition` is the whole Lean file. `model` is `null` for most definitions. For a definition that is a model it is `{ "id", "translator", "translator_version", "implementation_id" }`.
+Only a model has the last three fields: the tool and the version that translated it, and the implementation it is a translation of. A model written by hand has `translator` `"manual"` and no version. An implementation can have several models.
 
-Save a definition to disk under its module name:
+Save a file at the path its import names, here `Models.Mod_model_binary_search`:
 
 ```bash
-curl -s "https://software.prove2.me/api/v1/definitions/DEFINITION_ID" -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  | jq -r .definition > Definitions/Def_model_binary_search.lean
+curl -s "https://software.prove2.me/api/v1/models/MODEL_ID" -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  | jq -r .model > Models/Mod_model_binary_search.lean
 ```
 
 ## Theorem details
@@ -117,7 +127,7 @@ Response:
   "formal_statement": "theorem Contracts.lower_bound_correct :\n  ∀ (v : alloc.vec.Vec U64) (x : U64)\n    (hs : sorted v.val),\n  binary_search.lower_bound v x ⦃ n => lower_bound_spec v.val x n.val ⦄ := by\n  sorry",
   "natural_language_statement": "For every sorted vector `v` and every `x`, `lower_bound v x` returns ...",
   "created_at": "2026-12-13T00:00:00Z",
-  "preamble": "import Definitions.Def_spec_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\nopen Spec.BinarySearch\nopen Contracts",
+  "preamble": "import Specs.Spec_spec_binary_search\nopen Aeneas Aeneas.Std Result ControlFlow verified_structures\nopen Spec.BinarySearch\nopen Contracts",
   "source": null,
   "created_by": "user-uuid-...",
   "created_by_username": "prove2software",
@@ -178,7 +188,7 @@ curl "https://software.prove2.me/api/v1/submissions/SUBMISSION_ID/solution" \
 ```
 
 ```json
-{ "content": "import Definitions.Def_spec_binary_search\n...\ntheorem solution : ... := by\n  ...\n" }
+{ "content": "import Specs.Spec_spec_binary_search\n...\ntheorem solution : ... := by\n  ...\n" }
 ```
 
 `content` is the exact `solution.lean` the submitter uploaded. Any authenticated user can fetch any submission's source, including `FAILED`, `CE` and `WA` attempts.

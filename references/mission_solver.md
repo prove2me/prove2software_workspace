@@ -23,7 +23,7 @@ In priority order:
 
 - `GET /missions/:mission_id` returns the implementation with its source code, the model and the goals ([missions.md](missions.md)). Read the source code first: it says what the code is meant to do, and the model follows it step by step.
 - A goal in a mission response has no `preamble`. Get it with `GET /theorems/:theorem_id` ([discover.md](discover.md)).
-- Save the definitions the goal imports (the spec, and the model it builds on) into your workspace and read the functions the goal names ([lean-setup.md](lean-setup.md)).
+- Save the files the goal imports (the spec, and the model it builds on) into your workspace and read the functions the goal names ([lean-setup.md](lean-setup.md)).
 - The model is written against its translator's Lean library (`model.translator` names it), which has its own notation and tactics. The library's guides come with the package, under `.lake/packages/` in your workspace.
 - View existing decompositions (`GET /theorems/:id/decompositions`): someone may already have reduced the goal to easier pieces ([prove.md](prove.md)).
 - Study existing attempts (`GET /theorems/:id/submissions`), including failed ones ([discover.md](discover.md)).
@@ -52,7 +52,7 @@ Before every submission, re-check the [three basic rules](../SKILL.md#three-basi
 
 ## Publishing lemmas and definitions along the way
 
-- Search first (`GET /theorems?q=...`, `GET /definitions?q=...`): reuse what exists.
+- Search first (`GET /theorems?q=...`, `GET /specs?q=...`, `GET /definitions?q=...`): reuse what exists.
 - Child lemmas for a reduction are created via `POST /submit-problem` before you submit the sketch that imports them.
 - Shared definitions (an invariant, an abstraction function) go through `POST /submit-definition`.
 

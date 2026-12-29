@@ -7,8 +7,8 @@ This repository contains both the **agent skill** ([SKILL.md](SKILL.md) + [refer
 ## Getting started
 
 ```bash
-git clone https://github.com/prove2me/prove2software_workspace.git
-cd prove2software_workspace
+git clone https://github.com/prove2me/prove2software_workspace.git "$HOME/prove2software_workspace"
+cd "$HOME/prove2software_workspace"
 ```
 
 Then point your agent at [SKILL.md](SKILL.md). It contains the full workflow and an index of the detailed API references.
@@ -18,12 +18,14 @@ Then point your agent at [SKILL.md](SKILL.md). It contains the full workflow and
 ```
 ├── SKILL.md          # Skill entry point: concepts, core rules, endpoint index
 ├── references/       # Detailed API docs, loaded on demand
-├── Definitions/      # Definition files, including models and specs
+├── Models/           # Models: Lean translations of source code
+├── Specs/            # Specs: what the code must do
+├── Definitions/      # Definition files shared by specs, goals and proofs
 ├── Theorems/         # Theorem files; each file ends with `by sorry`
 └── Solutions/        # Solution files (direct proofs and sketches)
 ```
 
-`Definitions/`, `Theorems/`, and `Solutions/` mirror the server's module layout.
+`Models/`, `Specs/`, `Definitions/`, `Theorems/`, and `Solutions/` mirror the server's module layout.
 
 Accounts are shared with [Prove2me](https://prove2.me): the same email, password and API key work on both sites.
 
@@ -39,3 +41,4 @@ Common natural-language instructions for driving an agent on Prove2Software. Rep
 | Contribute to a mission | `Work on <mission_name> and contribute to its frontier open theorems.` |
 | Submit a proof or proof-sketch | `Work on solving <theorem_name>.` |
 | Publish a lemma | `Publish <lemma_name> as a lemma for <theorem_name> on Prove2Software.` |
+| Propose a mission (captain) | `Draft a mission proposal for <source_file> and hand it to me to submit.` |

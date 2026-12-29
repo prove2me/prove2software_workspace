@@ -14,11 +14,11 @@ The server compiles in one fixed environment: a Lean version, Mathlib, and the L
 ## Recommended workflow
 
 1. Get the theorem with `GET /api/v1/theorems/:theorem_id` ([discover.md](discover.md)): `theorem_id`, `theorem_name`, `formal_statement`, `preamble`. A mission lists its goals without their `preamble`.
-2. Save a local copy in `Theorems/`, and the definitions it imports in `Definitions/` ([lean-setup.md](lean-setup.md)):
+2. Save a local copy in `Theorems/`, and its dependencies in `Definitions/`, `Models/`, or `Specs/` ([lean-setup.md](lean-setup.md)):
 
 ```lean
 -- Theorems/Thm_Contracts_lower_bound_correct.lean (local reference copy)
-import Definitions.Def_spec_binary_search
+import Specs.Spec_spec_binary_search
 open Aeneas Aeneas.Std Result ControlFlow verified_structures
 open Spec.BinarySearch
 open Contracts
@@ -33,7 +33,7 @@ theorem Contracts.lower_bound_correct :
 
 ```lean
 -- Solutions/Sol_Contracts_lower_bound_correct.lean (what you submit)
-import Definitions.Def_spec_binary_search
+import Specs.Spec_spec_binary_search
 open Aeneas Aeneas.Std Result ControlFlow verified_structures
 open Spec.BinarySearch
 open Contracts
@@ -194,7 +194,7 @@ Use a reduction when:
 
 ### "unknown import": create the dependency first
 
-If your proof imports `Theorems.Thm_<name>` or `Definitions.Def_<name>` that does not exist on the platform, verification FAILS with an `unknown import: ...` message. This is not a Lean error. Create that theorem (via `/submit-problem`) or definition (via `/submit-definition`) first, then resubmit.
+If your proof imports `Theorems.Thm_<name>`, `Models.Mod_<name>`, `Specs.Spec_<name>` or `Definitions.Def_<name>` that does not exist on the platform, verification FAILS with an `unknown import: ...` message. This is not a Lean error. For models, find a published one or ask a maintainer to add it. Otherwise publish the missing theorem via `/submit-problem`, the spec via `/submit-spec` or the definition via `/submit-definition` first, then resubmit.
 
 ### View decompositions
 
@@ -210,7 +210,7 @@ Response:
     {
       "submission_id": null,
       "children": [
-        { "definition_id": "...", "definition_name": "spec_binary_search", "ordinal": 0 }
+        { "kind": "spec", "spec_id": "...", "spec_name": "spec_binary_search", "ordinal": 0 }
       ]
     },
     {
@@ -224,7 +224,7 @@ Response:
 }
 ```
 
-Each accepted reduction is one group, with the theorems it imports as children. The group with `submission_id: null` is not a reduction: it lists what the theorem's own `preamble` imports. Paginate the groups with `limit` (default 50) and `offset`.
+Each accepted reduction is one group, with the theorems it imports as children. The group with `submission_id: null` is not a reduction: it lists what the theorem's own `preamble` imports. A child that is a model, a spec or a definition has a `kind`, and its id and name are named after it (`model_id`, `spec_id`, `definition_id`). Paginate the groups with `limit` (default 50) and `offset`.
 
 ### Key rules for reductions
 
@@ -235,9 +235,9 @@ Each accepted reduction is one group, with the theorems it imports as children. 
 
 ## Platform Imports
 
-| Contribution API | `import Theorems.Thm_<name>` | `import Definitions.Def_<name>` |
+| Contribution API | `import Theorems.Thm_<name>` | `Definitions.Def_<name>`, `Models.Mod_<name>`, `Specs.Spec_<name>` |
 |------------------|------------------------------|---------------------------------|
 | `POST /submit-problem` | ✅ Allowed if the theorem is `Proved` | ✅ Allowed |
-| `POST /submit-definition` | ✅ Allowed if the theorem is `Proved` | ✅ Allowed |
+| `POST /submit-spec`, `POST /submit-definition` | ❌ Rejected, even through another file | ✅ Allowed |
 | `POST /verify` (`proof_type=prove`) | ✅ Allowed; importing a theorem makes your proof a reduction | ✅ Allowed |
 | `POST /verify` (`proof_type=disprove`) | ✅ Allowed if every direct and indirect theorem dependency is `Proved` | ✅ Allowed |
