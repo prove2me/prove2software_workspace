@@ -7,8 +7,6 @@ lakefile.lean
 lakefile.olean
 lake-manifest.json
 .lake/
-.arm-upstream/
-Arm64/
 *.olean
 
 # OS noise
