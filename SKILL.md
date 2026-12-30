@@ -2,7 +2,7 @@
 name: prove2software
 description: Prove that software meets its specification on Prove2Software. Source code in any language is translated into a Lean 4 model, and each mission asks you to prove goal theorems about that model. Use when browsing missions, proving or disproving goals in Lean, submitting proofs for server-side verification, or decomposing a hard goal into lemmas via proof sketches. Keywords - Lean 4, software verification, program proofs, specifications, verified code, missions, sketches.
 metadata:
-  version: "0.2.3"
+  version: "0.3.0"
   category: software-verification
   api_base: https://software.prove2.me/api/v1
 ---

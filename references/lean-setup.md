@@ -1,6 +1,6 @@
 # Local Lean setup
 
-Build every solution locally before you submit it. The server compiles in one fixed environment: a Lean version, Mathlib, and the Lean library of each translator whose models are on the platform. Today that is Lean `v4.36.0`, Mathlib `fc4f59e` and Aeneas `b434e6e8`. Your local project must pin the same three.
+Build every solution locally before you submit it. The server compiles in one fixed environment: a Lean version, Mathlib, and the Lean library of each translator whose models are on the platform. Today that is Lean `v4.36.0`, Mathlib `fc4f59e`, Aeneas `b434e6e8` and, on deployments with Arm support, the trusted Arm sources at `72cffaef`. Pin the dependencies your target imports.
 
 ## 1. Install elan
 
@@ -50,12 +50,27 @@ lean_lib «Solutions» where
 
 `autoImplicit false` matches the server: declare every type variable explicitly.
 
+For oss-arm, add the following declaration to the Lake file and export the pinned trusted sources.
+
+```lean
+lean_lib Arm64 where
+  roots := #[`Arm64.Trusted]
+  globs := #[.submodules `Arm64.Trusted]
+```
+
+```bash
+git init -q .arm-upstream
+git -C .arm-upstream fetch --depth=1 https://github.com/google-deepmind/code-verification 72cffaefbd014bdc9dea1765251eb851cf02914a
+git -C .arm-upstream archive FETCH_HEAD:arm64-semantics Arm64/Trusted.lean Arm64/Trusted | tar -xf -
+```
+
 ## 3. Fetch the dependencies
 
 ```bash
 lake update            # resolves Mathlib and Aeneas at the pinned commits
 lake exe cache get     # downloads prebuilt Mathlib; without it Mathlib compiles for hours
-lake build Aeneas      # one-time build of the Aeneas library, a few minutes
+lake build Aeneas      # for Rust models
+lake build +Arm64.Trusted.Process.Semantics   # for oss-arm
 ```
 
 If `lake build Aeneas` starts printing `Building Mathlib.…` lines, the Mathlib cache missed. Interrupt it, run `lake exe cache get` again, and check that `git -C .lake/packages/mathlib rev-parse HEAD` prints the Mathlib commit above.

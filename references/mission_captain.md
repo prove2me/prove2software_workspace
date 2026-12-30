@@ -110,9 +110,24 @@ Returns `201` with the proposal object:
 Errors:
 - `400`: invalid body (missing or blank `name`, a name over 200 chars, a `description` that is not a string, an `implementation` that is not an object or has a field other than the five above, a field other than these three).
 
+### Generate a model from source
+
+This feature is optional. If the endpoint returns 503, reference a published model instead. Save the implementation first. As the owner of an editable proposal, send
+`POST /api/v1/mission-proposals/PROPOSAL_ID/translations` with one of these JSON bodies.
+
+- `{"toolchain":"aeneas"}` translates a standalone Rust library. Add a `spec` item importing `Models.Mod_<model_name>`, then one theorem per property importing `Specs.Spec_<spec_name>`. Mark up to five as goals.
+- `{"toolchain":"oss-arm","recipe":"reac-pw-qdisc","input_limit":1048576}` translates a C or C++ `LLVMFuzzerTestOneInput` harness. Omit `recipe` for a standalone harness. Add an optional `archive` containing a base64-encoded ZIP of C/C++ sources and headers up to 2 MiB. The generated goal requires the compiled AArch64 ELF to load and exit with status zero for every input up to the bound (1 to 1048576 bytes, default 1048576).
+
+The response is `202` with a job `id`. Poll the same endpoint with `GET ?id=JOB_ID`
+every few seconds. Without an ID it returns the latest job and available recipe IDs.
+Wait through `pending` and `running`. On `failed`, read `job.error`. On `ready`,
+reload the proposal. The unconfirmed model appears first as a definition with
+`catalog_kind: "model"` and a `translation_id`. Use `job.model_name` for imports.
+Remove that item before changing the source. Check dependent items after regenerating.
+
 ### Add a draft theorem, spec or definition
 
-Draft a `theorem`, `spec` or `definition`. Only theorems can be goals. Use a published `reference` for a Rust model.
+Draft a `theorem`, `spec` or `definition`. Only theorems can be goals. Use a published `reference` or generate a model from source when available.
 
 **These items use exactly the same fields and format as the normal contribution endpoints.** A `theorem` item takes the same body as **Submit New Problems** (`POST /submit-problem`); a `spec` item takes the body of `POST /submit-spec`; a `definition` item takes the body of `POST /submit-definition`. All are in [contribute.md](contribute.md): read those sections for the rules (identifier naming, `formal_statement` ending in `:= by sorry`, the `preamble` field, `source`). Only three things differ here:
 
